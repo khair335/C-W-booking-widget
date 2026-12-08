@@ -11,7 +11,12 @@ const PaymentCancelled = () => {
     
     if (bookingData) {
       const parsed = JSON.parse(bookingData);
-      const restaurant = parsed.restaurant;
+      const restaurant = parsed.restaurant || parsed.pubType;
+
+      if (parsed.isModify && parsed.confirmPath) {
+        navigate(parsed.confirmPath);
+        return;
+      }
 
       // Redirect back to appropriate Details page
       if (restaurant === 'griffin') {

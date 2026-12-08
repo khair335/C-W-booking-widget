@@ -79,7 +79,7 @@ const getDrinksForPub = (pubType) => {
   return tapAndRunDrinks;
 };
 
-export default function DrinksModal({ isOpen, onClose, onContinue }) {
+export default function DrinksModal({ isOpen, onClose, onContinue, isModify = false, confirmPath }) {
   const dispatch = useDispatch();
   const bookingState = useSelector((state) => state.booking);
   const { 
@@ -92,8 +92,11 @@ export default function DrinksModal({ isOpen, onClose, onContinue }) {
     selectedPromotion,
     customerDetails,
     selectedPub,
-    pubType
+    pubType,
+    successBookingData
   } = bookingState;
+
+  const modifyingExistingBooking = isModify || Boolean(successBookingData?.reference);
 
   const [bookingReference, setBookingReference] = useState(null);
   const drinks = getDrinksForPub(pubType);
@@ -143,7 +146,12 @@ export default function DrinksModal({ isOpen, onClose, onContinue }) {
       selectedDrink: selectedDrink.name,
       selectedDrinkPrice: selectedDrink.price,
       awaitingPayment: true,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+
+      // Modify-flow data so payment return can resume an existing booking
+      isModify: modifyingExistingBooking,
+      confirmPath: confirmPath || null,
+      successBookingData: successBookingData || null,
     };
 
     console.log('Saving booking data to localStorage:', bookingData);

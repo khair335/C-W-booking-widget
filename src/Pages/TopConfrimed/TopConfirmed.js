@@ -10,7 +10,8 @@ import sectionimg2 from "../../images/Tap & Run_MainImage 1.png";
 import styles from "./TopConfirmed.module.css";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
-import { updateBasicInfo, updateSpecialRequests } from '../../store/bookingSlice';
+import { updateSpecialRequests } from '../../store/bookingSlice';
+import { restoreBookingStateAfterDrinkPayment } from '../../utils/paymentRestoration';
 import PubImageHeader from '../../components/PubImageHeader/PubImageHeader';
 import InfoChip from '../../components/InfoChip/InfoChip';
 import CustomCheckbox from '../../components/ui/CustomCheckbox/CustomCheckbox';
@@ -81,35 +82,17 @@ export default function TopConfirmed() {
     return result;
   })());
 
-  // Try to restore missing data from localStorage if Redux state is incomplete
+  // Restore booking + drink payment after Stripe redirect
   useEffect(() => {
-    const hasBasicData = date && time && (adults !== undefined) && (children !== undefined);
-
-    if (!hasBasicData) {
-      console.log('Top Confirmed page - Missing basic data, attempting to restore from localStorage');
-
-      try {
-        const pendingBookingData = localStorage.getItem('pendingBookingData');
-        if (pendingBookingData) {
-          const bookingData = JSON.parse(pendingBookingData);
-          console.log('Restoring data from localStorage:', bookingData);
-
-          // Restore basic booking info if missing
-          if (!date || !time || adults === undefined || children === undefined) {
-            dispatch(updateBasicInfo({
-              date: bookingData.date || date,
-              time: bookingData.time || time,
-              adults: bookingData.adults !== undefined ? bookingData.adults : adults,
-              children: bookingData.children !== undefined ? bookingData.children : children,
-              pubType: bookingData.pubType || bookingData.restaurant
-            }));
-          }
-        }
-      } catch (error) {
-        console.error('Error restoring data from localStorage:', error);
-      }
-    }
-  }, [date, time, adults, children, dispatch]);
+    restoreBookingStateAfterDrinkPayment(dispatch, {
+      date,
+      time,
+      adults,
+      children,
+      specialRequests,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch]);
 
 
   // Sync comment state with Redux specialRequests (hide Session IDs)

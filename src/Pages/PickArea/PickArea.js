@@ -21,6 +21,7 @@ import Indicator from '../../components/Indicator/Indicator';
 import CustomButton from '../../components/ui/CustomButton/CustomButton';
 import { updateCurrentStep, updateSelectedPromotion } from '../../store/bookingSlice';
 import { useDispatch, useSelector } from 'react-redux';
+import DrinksModal from '../../components/DrinksModal/DrinksModal';
 
 export default function PickArea() {
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export default function PickArea() {
   } = bookingState;
 
   // Local state
+  const [isDrinksModalOpen, setIsDrinksModalOpen] = useState(false);
   const [promotions, setPromotions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -134,8 +136,7 @@ export default function PickArea() {
     };
   }, [availablePromotionIds, retryCount]);
 
-  const handleNextClick = () => {
-    if (!isFormValid) return;
+  const goToConfirm = () => {
     dispatch(updateCurrentStep(4));
     navigate("/Confirmed", {
       state: {
@@ -148,6 +149,25 @@ export default function PickArea() {
         selectedPromotion
       }
     });
+  };
+
+  const handleNextClick = () => {
+    if (!isFormValid) return;
+    const drinkPurchased = localStorage.getItem('drinkPurchased');
+    if (drinkPurchased === 'true') {
+      goToConfirm();
+      return;
+    }
+    setIsDrinksModalOpen(true);
+  };
+
+  const handleDrinksModalClose = () => {
+    setIsDrinksModalOpen(false);
+  };
+
+  const handleDrinksModalContinue = () => {
+    setIsDrinksModalOpen(false);
+    goToConfirm();
   };
 
   const togglePromotion = (promotion) => {
@@ -262,6 +282,13 @@ export default function PickArea() {
           </Link>
         </div>
       </div>
+      <DrinksModal
+        isOpen={isDrinksModalOpen}
+        onClose={handleDrinksModalClose}
+        onContinue={handleDrinksModalContinue}
+        isModify={true}
+        confirmPath="/Confirmed"
+      />
     </div>
   );
 }

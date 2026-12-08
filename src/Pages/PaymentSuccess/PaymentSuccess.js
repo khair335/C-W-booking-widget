@@ -106,6 +106,8 @@ const PaymentSuccess = () => {
         window.parent.postMessage({
           type: 'CONTINUE_BOOKING',
           restaurant: parsed.restaurant || parsed.pubType,
+          isModify: Boolean(parsed.isModify),
+          confirmPath: parsed.confirmPath || null,
           drinkInfo: drinkInfo ? {
             drink: drinkInfo.drink,
             amount: drinkInfo.amount
@@ -118,6 +120,12 @@ const PaymentSuccess = () => {
 
       // Not in iframe - navigate normally
       console.log('🏠 Not in iframe - navigating directly');
+
+      if (parsed.isModify && parsed.confirmPath) {
+        console.log('→ Returning to modify confirm page:', parsed.confirmPath);
+        navigate(parsed.confirmPath);
+        return;
+      }
 
       // Redirect back to appropriate Details page based on restaurant (case-insensitive)
       if (restaurant === 'griffin') {

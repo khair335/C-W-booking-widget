@@ -2,6 +2,14 @@
  * Utility functions for restoring booking data after payment
  */
 
+import {
+  updateBasicInfo,
+  updateCustomerDetails,
+  updateSelectedPromotion,
+  updateSpecialRequests,
+  addSuccessBookingData,
+} from '../store/bookingSlice';
+
 /**
  * Restore booking data from localStorage after payment redirect
  * @returns {Object|null} Restored booking data or null if none exists
@@ -98,13 +106,19 @@ export const buildSpecialRequestsWithDrink = (existingRequests, drinkInfo, child
     console.log('✅ Case 2: Children only');
   } else if (existingRequests) {
     // No children but has existing requests
-    // Check if drink info already exists in requests
-    if (!existingRequests.includes('Pre-ordered:')) {
+    if (
+      drinkInfo.paymentSessionId &&
+      drinkInfo.paymentSessionId !== 'N/A' &&
+      existingRequests.includes(drinkInfo.paymentSessionId)
+    ) {
+      combinedRequests = existingRequests;
+      console.log('⚠️  Case 4: This payment session already in requests, skipping');
+    } else if (existingRequests.includes('Pre-ordered:')) {
+      combinedRequests = `${existingRequests} - ${drinkText}`;
+      console.log('✅ Case 3b: Appending additional pre-order');
+    } else {
       combinedRequests = `${drinkText}\n${existingRequests}`;
       console.log('✅ Case 3: Existing requests only');
-    } else {
-      combinedRequests = existingRequests;
-      console.log('⚠️  Case 4: Drink already in requests, skipping');
     }
   } else {
     // No children and no existing requests
@@ -206,5 +220,71 @@ export const restoreBookingAfterPayment = (currentCustomerDetails, currentSpecia
     shouldUpdate,
     restoredData
   };
+};
+
+/**
+ * Restore modify-flow booking state after a Stripe drink payment.
+ * Returns true if pending booking data or a completed drink payment was applied.
+ */
+export const restoreBookingStateAfterDrinkPayment = (dispatch, currentState = {}) => {
+  try {
+    const savedData = localStorage.getItem('pendingBookingData');
+    const bookingData = savedData ? JSON.parse(savedData) : null;
+    const drinkInfo = getDrinkPaymentInfo();
+
+    if (!bookingData && !drinkInfo) {
+      return false;
+    }
+
+    if (bookingData && !bookingData.isModify && !drinkInfo) {
+      return false;
+    }
+
+    if (bookingData) {
+      dispatch(updateBasicInfo({
+        date: bookingData.date || currentState.date,
+        time: bookingData.time || currentState.time,
+        adults: bookingData.adults !== undefined ? bookingData.adults : currentState.adults,
+        children: bookingData.children !== undefined ? bookingData.children : currentState.children,
+        returnBy: bookingData.returnBy,
+        pubType: bookingData.pubType || bookingData.restaurant,
+      }));
+
+      dispatch(updateCustomerDetails({
+        FirstName: bookingData.firstName || '',
+        Surname: bookingData.surname || '',
+        Email: bookingData.email || '',
+        Mobile: bookingData.phone || '',
+        MobileCountryCode: bookingData.mobileCountryCode || '+44',
+        Birthday: bookingData.birthday || '',
+      }));
+
+      const promotionPayload = bookingData.selectedPromotion
+        || ((bookingData.PromotionId || bookingData.PromotionName)
+            ? { Id: bookingData.PromotionId || null, Name: bookingData.PromotionName || null }
+            : null);
+      if (promotionPayload) {
+        dispatch(updateSelectedPromotion(promotionPayload));
+      }
+
+      if (bookingData.successBookingData) {
+        dispatch(addSuccessBookingData(bookingData.successBookingData));
+      }
+    }
+
+    const existingRequests = bookingData?.specialRequests || currentState.specialRequests || '';
+    const childrenCount = parseInt(bookingData?.children ?? currentState.children ?? 0, 10) || 0;
+
+    if (drinkInfo) {
+      dispatch(updateSpecialRequests(buildSpecialRequestsWithDrink(existingRequests, drinkInfo, childrenCount)));
+    } else if (bookingData?.specialRequests != null) {
+      dispatch(updateSpecialRequests(bookingData.specialRequests));
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error restoring booking after drink payment:', error);
+    return false;
+  }
 };
 

@@ -24,6 +24,7 @@ import oldPubArea from "../../images/TheGriffinInn_OldPubArea.png";
 import restaurantArea from "../../images/Tap & Run_RestaurantArea.png";
 import OutdoorTerraceRooms from "../../images/Tap & Run_OutdoorTerraceRooms.png";
 import { updateSelectedPromotion, updateCurrentStep } from '../../store/bookingSlice';
+import DrinksModal from '../../components/DrinksModal/DrinksModal';
 
 export default function TopPickArea() {
   const navigate = useNavigate();
@@ -45,6 +46,7 @@ export default function TopPickArea() {
   } = bookingState;
 
   // Local state
+  const [isDrinksModalOpen, setIsDrinksModalOpen] = useState(false);
   const [promotions, setPromotions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -137,8 +139,7 @@ export default function TopPickArea() {
     };
   }, [availablePromotionIds, retryCount]);
 
-  const handleNextClick = () => {
-    if (!isFormValid) return;
+  const goToConfirm = () => {
     dispatch(updateCurrentStep(4));
     navigate("/TopConfirmed", {
       state: {
@@ -151,6 +152,25 @@ export default function TopPickArea() {
         selectedPromotion
       }
     });
+  };
+
+  const handleNextClick = () => {
+    if (!isFormValid) return;
+    const drinkPurchased = localStorage.getItem('drinkPurchased');
+    if (drinkPurchased === 'true') {
+      goToConfirm();
+      return;
+    }
+    setIsDrinksModalOpen(true);
+  };
+
+  const handleDrinksModalClose = () => {
+    setIsDrinksModalOpen(false);
+  };
+
+  const handleDrinksModalContinue = () => {
+    setIsDrinksModalOpen(false);
+    goToConfirm();
   };
 
   const togglePromotion = (promotion) => {
@@ -265,6 +285,13 @@ export default function TopPickArea() {
           </Link>
         </div>
       </div>
+      <DrinksModal
+        isOpen={isDrinksModalOpen}
+        onClose={handleDrinksModalClose}
+        onContinue={handleDrinksModalContinue}
+        isModify={true}
+        confirmPath="/TopConfirmed"
+      />
     </div>
   );
 }
